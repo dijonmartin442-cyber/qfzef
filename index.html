@@ -1,0 +1,1708 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>LuxePlay Casino — Licencié MGA</title>
+<link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:wght@300;400;600;700&family=DM+Sans:wght@300;400;500&display=swap" rel="stylesheet">
+<script src="https://js.stripe.com/v3/"></script>
+<style>
+  :root {
+    --gold: #C9A84C;
+    --gold-light: #E8C97A;
+    --gold-dark: #8B6914;
+    --black: #080808;
+    --dark: #0F0F0F;
+    --dark2: #161616;
+    --dark3: #1E1E1E;
+    --dark4: #252525;
+    --white: #F5F0E8;
+    --white2: #D4CFC7;
+    --red: #C0392B;
+    --green: #27AE60;
+    --text-muted: #7A7570;
+  }
+
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+
+  body {
+    background: var(--black);
+    color: var(--white);
+    font-family: 'DM Sans', sans-serif;
+    min-height: 100vh;
+    overflow-x: hidden;
+  }
+
+  /* ─── NOISE OVERLAY ─── */
+  body::before {
+    content: '';
+    position: fixed;
+    inset: 0;
+    background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 256 256' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='noise'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='4' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23noise)' opacity='0.04'/%3E%3C/svg%3E");
+    pointer-events: none;
+    z-index: 9999;
+    opacity: 0.4;
+  }
+
+  /* ─── HEADER ─── */
+  header {
+    position: fixed;
+    top: 0; left: 0; right: 0;
+    z-index: 100;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    padding: 20px 48px;
+    background: linear-gradient(to bottom, rgba(8,8,8,0.98), transparent);
+    border-bottom: 1px solid rgba(201,168,76,0.1);
+    backdrop-filter: blur(10px);
+  }
+
+  .logo {
+    font-family: 'Cormorant Garamond', serif;
+    font-size: 26px;
+    font-weight: 700;
+    letter-spacing: 3px;
+    text-transform: uppercase;
+    color: var(--gold);
+    text-shadow: 0 0 30px rgba(201,168,76,0.3);
+  }
+
+  .logo span { color: var(--white); }
+
+  nav { display: flex; gap: 32px; align-items: center; }
+  nav a {
+    color: var(--white2);
+    text-decoration: none;
+    font-size: 13px;
+    letter-spacing: 1.5px;
+    text-transform: uppercase;
+    transition: color 0.3s;
+    cursor: pointer;
+  }
+  nav a:hover { color: var(--gold); }
+
+  .header-actions { display: flex; gap: 12px; align-items: center; }
+
+  /* ─── BUTTONS ─── */
+  .btn {
+    padding: 10px 24px;
+    border-radius: 2px;
+    font-family: 'DM Sans', sans-serif;
+    font-size: 13px;
+    letter-spacing: 1px;
+    text-transform: uppercase;
+    cursor: pointer;
+    border: none;
+    transition: all 0.3s;
+    font-weight: 500;
+  }
+
+  .btn-outline {
+    background: transparent;
+    border: 1px solid rgba(201,168,76,0.4);
+    color: var(--gold);
+  }
+  .btn-outline:hover { background: rgba(201,168,76,0.1); border-color: var(--gold); }
+
+  .btn-gold {
+    background: linear-gradient(135deg, var(--gold-dark), var(--gold), var(--gold-light));
+    color: var(--black);
+    font-weight: 600;
+    box-shadow: 0 4px 20px rgba(201,168,76,0.3);
+  }
+  .btn-gold:hover { box-shadow: 0 6px 30px rgba(201,168,76,0.5); transform: translateY(-1px); }
+
+  .btn-red {
+    background: linear-gradient(135deg, #922b21, var(--red));
+    color: white;
+    box-shadow: 0 4px 20px rgba(192,57,43,0.3);
+  }
+
+  .btn-green {
+    background: linear-gradient(135deg, #1e8449, var(--green));
+    color: white;
+    box-shadow: 0 4px 20px rgba(39,174,96,0.3);
+  }
+
+  /* ─── BALANCE BAR (logged in) ─── */
+  .balance-bar {
+    display: flex;
+    align-items: center;
+    gap: 16px;
+    background: rgba(201,168,76,0.08);
+    border: 1px solid rgba(201,168,76,0.2);
+    border-radius: 4px;
+    padding: 8px 16px;
+  }
+  .balance-label { font-size: 11px; color: var(--text-muted); text-transform: uppercase; letter-spacing: 1px; }
+  .balance-amount { font-family: 'Cormorant Garamond', serif; font-size: 20px; color: var(--gold); font-weight: 600; }
+
+  /* ─── HERO ─── */
+  .hero {
+    min-height: 100vh;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    position: relative;
+    padding: 120px 48px 80px;
+    text-align: center;
+    overflow: hidden;
+  }
+
+  .hero-bg {
+    position: absolute;
+    inset: 0;
+    background: 
+      radial-gradient(ellipse 80% 60% at 50% 40%, rgba(201,168,76,0.06) 0%, transparent 70%),
+      radial-gradient(ellipse 40% 40% at 20% 80%, rgba(192,57,43,0.04) 0%, transparent 60%),
+      radial-gradient(ellipse 40% 40% at 80% 20%, rgba(39,174,96,0.03) 0%, transparent 60%);
+  }
+
+  /* Decorative circles */
+  .hero-bg::before {
+    content: '';
+    position: absolute;
+    width: 600px; height: 600px;
+    border-radius: 50%;
+    border: 1px solid rgba(201,168,76,0.06);
+    top: 50%; left: 50%;
+    transform: translate(-50%, -50%);
+    animation: rotate 30s linear infinite;
+  }
+  .hero-bg::after {
+    content: '';
+    position: absolute;
+    width: 900px; height: 900px;
+    border-radius: 50%;
+    border: 1px solid rgba(201,168,76,0.03);
+    top: 50%; left: 50%;
+    transform: translate(-50%, -50%);
+    animation: rotate 50s linear infinite reverse;
+  }
+
+  @keyframes rotate { from { transform: translate(-50%,-50%) rotate(0); } to { transform: translate(-50%,-50%) rotate(360deg); } }
+
+  .hero-content { position: relative; z-index: 2; max-width: 800px; }
+
+  .hero-badge {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    background: rgba(201,168,76,0.1);
+    border: 1px solid rgba(201,168,76,0.25);
+    border-radius: 100px;
+    padding: 6px 16px;
+    font-size: 11px;
+    letter-spacing: 2px;
+    text-transform: uppercase;
+    color: var(--gold);
+    margin-bottom: 32px;
+  }
+
+  .hero h1 {
+    font-family: 'Cormorant Garamond', serif;
+    font-size: clamp(52px, 8vw, 96px);
+    font-weight: 300;
+    line-height: 1.0;
+    letter-spacing: 4px;
+    margin-bottom: 24px;
+  }
+
+  .hero h1 em {
+    font-style: italic;
+    color: var(--gold);
+    font-weight: 400;
+  }
+
+  .hero p {
+    font-size: 16px;
+    color: var(--white2);
+    max-width: 500px;
+    margin: 0 auto 48px;
+    line-height: 1.7;
+    font-weight: 300;
+  }
+
+  .hero-actions { display: flex; gap: 16px; justify-content: center; flex-wrap: wrap; }
+
+  /* ─── STATS BAR ─── */
+  .stats-bar {
+    background: var(--dark2);
+    border-top: 1px solid rgba(201,168,76,0.1);
+    border-bottom: 1px solid rgba(201,168,76,0.1);
+    padding: 24px 48px;
+    display: flex;
+    justify-content: center;
+    gap: 64px;
+  }
+
+  .stat { text-align: center; }
+  .stat-value {
+    font-family: 'Cormorant Garamond', serif;
+    font-size: 32px;
+    color: var(--gold);
+    font-weight: 600;
+    display: block;
+  }
+  .stat-label { font-size: 11px; color: var(--text-muted); text-transform: uppercase; letter-spacing: 1.5px; }
+
+  /* ─── SECTIONS ─── */
+  section { padding: 80px 48px; }
+
+  .section-header { text-align: center; margin-bottom: 48px; }
+  .section-tag {
+    font-size: 11px;
+    letter-spacing: 3px;
+    text-transform: uppercase;
+    color: var(--gold);
+    margin-bottom: 12px;
+    display: block;
+  }
+  .section-title {
+    font-family: 'Cormorant Garamond', serif;
+    font-size: 42px;
+    font-weight: 400;
+    letter-spacing: 2px;
+  }
+
+  /* ─── GAMES GRID ─── */
+  .games-section { background: var(--dark); }
+
+  .games-filter {
+    display: flex;
+    gap: 8px;
+    justify-content: center;
+    margin-bottom: 40px;
+    flex-wrap: wrap;
+  }
+
+  .filter-btn {
+    padding: 8px 20px;
+    border: 1px solid rgba(201,168,76,0.2);
+    background: transparent;
+    color: var(--white2);
+    border-radius: 2px;
+    font-size: 12px;
+    letter-spacing: 1px;
+    text-transform: uppercase;
+    cursor: pointer;
+    transition: all 0.3s;
+  }
+  .filter-btn.active, .filter-btn:hover {
+    background: var(--gold);
+    color: var(--black);
+    border-color: var(--gold);
+  }
+
+  .games-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(220px, 1fr));
+    gap: 16px;
+    max-width: 1200px;
+    margin: 0 auto;
+  }
+
+  .game-card {
+    background: var(--dark3);
+    border: 1px solid rgba(255,255,255,0.05);
+    border-radius: 4px;
+    overflow: hidden;
+    cursor: pointer;
+    transition: all 0.3s;
+    position: relative;
+    group: true;
+  }
+
+  .game-card:hover { transform: translateY(-4px); border-color: rgba(201,168,76,0.3); box-shadow: 0 20px 40px rgba(0,0,0,0.5); }
+
+  .game-thumb {
+    height: 160px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 56px;
+    position: relative;
+    overflow: hidden;
+  }
+
+  .game-card:hover .game-overlay { opacity: 1; }
+
+  .game-overlay {
+    position: absolute;
+    inset: 0;
+    background: rgba(0,0,0,0.7);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    opacity: 0;
+    transition: opacity 0.3s;
+  }
+
+  .game-info { padding: 14px 16px; }
+  .game-name { font-size: 14px; font-weight: 500; margin-bottom: 4px; }
+  .game-rtp { font-size: 11px; color: var(--gold); }
+  .game-provider { font-size: 11px; color: var(--text-muted); }
+
+  .game-badge {
+    position: absolute;
+    top: 10px; right: 10px;
+    background: var(--gold);
+    color: var(--black);
+    font-size: 9px;
+    font-weight: 700;
+    letter-spacing: 1px;
+    padding: 3px 8px;
+    border-radius: 2px;
+    text-transform: uppercase;
+  }
+
+  /* ─── PAYMENT SECTION ─── */
+  .payment-section {
+    background: var(--dark2);
+    border-top: 1px solid rgba(201,168,76,0.08);
+  }
+
+  .payment-grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 32px;
+    max-width: 900px;
+    margin: 0 auto;
+  }
+
+  .payment-card {
+    background: var(--dark3);
+    border: 1px solid rgba(255,255,255,0.06);
+    border-radius: 4px;
+    padding: 32px;
+  }
+
+  .payment-card h3 {
+    font-family: 'Cormorant Garamond', serif;
+    font-size: 24px;
+    margin-bottom: 8px;
+    display: flex;
+    align-items: center;
+    gap: 10px;
+  }
+
+  .payment-card p { font-size: 13px; color: var(--text-muted); margin-bottom: 24px; line-height: 1.6; }
+
+  .form-group { margin-bottom: 16px; }
+  .form-group label { display: block; font-size: 11px; text-transform: uppercase; letter-spacing: 1px; color: var(--text-muted); margin-bottom: 8px; }
+
+  .form-group input, .form-group select {
+    width: 100%;
+    background: var(--dark4);
+    border: 1px solid rgba(255,255,255,0.08);
+    color: var(--white);
+    padding: 12px 16px;
+    border-radius: 2px;
+    font-size: 14px;
+    font-family: 'DM Sans', sans-serif;
+    outline: none;
+    transition: border-color 0.3s;
+  }
+
+  .form-group input:focus, .form-group select:focus {
+    border-color: rgba(201,168,76,0.4);
+  }
+
+  .amount-presets {
+    display: grid;
+    grid-template-columns: repeat(4, 1fr);
+    gap: 8px;
+    margin-bottom: 16px;
+  }
+
+  .preset-btn {
+    background: var(--dark4);
+    border: 1px solid rgba(255,255,255,0.08);
+    color: var(--white2);
+    padding: 10px;
+    border-radius: 2px;
+    font-size: 13px;
+    cursor: pointer;
+    transition: all 0.2s;
+    text-align: center;
+  }
+
+  .preset-btn:hover, .preset-btn.selected {
+    background: rgba(201,168,76,0.15);
+    border-color: var(--gold);
+    color: var(--gold);
+  }
+
+  /* Stripe Card Element */
+  #card-element {
+    background: var(--dark4);
+    border: 1px solid rgba(255,255,255,0.08);
+    padding: 14px 16px;
+    border-radius: 2px;
+    transition: border-color 0.3s;
+  }
+
+  #card-element.StripeElement--focus { border-color: rgba(201,168,76,0.4); }
+
+  .stripe-badge {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    font-size: 11px;
+    color: var(--text-muted);
+    margin-top: 12px;
+  }
+
+  /* ─── TRANSACTIONS ─── */
+  .transactions { margin-top: 20px; }
+  .tx-item {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    padding: 12px 0;
+    border-bottom: 1px solid rgba(255,255,255,0.05);
+    font-size: 13px;
+  }
+  .tx-item:last-child { border-bottom: none; }
+  .tx-type { color: var(--white2); }
+  .tx-date { color: var(--text-muted); font-size: 11px; }
+  .tx-amount-pos { color: var(--green); font-weight: 500; }
+  .tx-amount-neg { color: var(--red); font-weight: 500; }
+
+  /* ─── GAME MODAL ─── */
+  .modal-overlay {
+    position: fixed;
+    inset: 0;
+    background: rgba(0,0,0,0.92);
+    z-index: 1000;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 24px;
+    backdrop-filter: blur(10px);
+    display: none;
+  }
+
+  .modal-overlay.active { display: flex; }
+
+  .modal {
+    background: var(--dark2);
+    border: 1px solid rgba(201,168,76,0.15);
+    border-radius: 6px;
+    padding: 40px;
+    max-width: 520px;
+    width: 100%;
+    position: relative;
+    animation: modalIn 0.3s ease;
+  }
+
+  @keyframes modalIn { from { opacity: 0; transform: translateY(20px); } to { opacity: 1; transform: translateY(0); } }
+
+  .modal-close {
+    position: absolute;
+    top: 16px; right: 16px;
+    background: none;
+    border: none;
+    color: var(--text-muted);
+    font-size: 24px;
+    cursor: pointer;
+    line-height: 1;
+    transition: color 0.2s;
+  }
+  .modal-close:hover { color: var(--white); }
+
+  .modal h2 {
+    font-family: 'Cormorant Garamond', serif;
+    font-size: 32px;
+    margin-bottom: 8px;
+  }
+
+  .modal p { color: var(--text-muted); font-size: 14px; margin-bottom: 24px; }
+
+  /* ─── SLOT MACHINE ─── */
+  .slot-machine {
+    background: var(--dark3);
+    border: 1px solid rgba(201,168,76,0.15);
+    border-radius: 8px;
+    padding: 32px;
+    text-align: center;
+    max-width: 600px;
+    margin: 0 auto;
+  }
+
+  .slot-reels {
+    display: flex;
+    gap: 8px;
+    justify-content: center;
+    margin-bottom: 24px;
+  }
+
+  .reel {
+    width: 80px; height: 80px;
+    background: var(--dark4);
+    border: 2px solid rgba(201,168,76,0.2);
+    border-radius: 4px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 36px;
+    transition: all 0.1s;
+    position: relative;
+    overflow: hidden;
+  }
+
+  .reel.spinning {
+    animation: spin 0.1s linear infinite;
+  }
+
+  @keyframes spin {
+    0% { transform: translateY(0); }
+    25% { transform: translateY(-5px); }
+    75% { transform: translateY(5px); }
+    100% { transform: translateY(0); }
+  }
+
+  .reel.win { border-color: var(--gold); box-shadow: 0 0 20px rgba(201,168,76,0.4); }
+
+  .bet-controls {
+    display: flex;
+    align-items: center;
+    gap: 16px;
+    justify-content: center;
+    margin-bottom: 20px;
+  }
+
+  .bet-display {
+    background: var(--dark4);
+    border: 1px solid rgba(255,255,255,0.08);
+    padding: 10px 24px;
+    border-radius: 2px;
+    font-family: 'Cormorant Garamond', serif;
+    font-size: 20px;
+    color: var(--gold);
+    min-width: 100px;
+    text-align: center;
+  }
+
+  .bet-btn {
+    width: 36px; height: 36px;
+    background: var(--dark4);
+    border: 1px solid rgba(201,168,76,0.2);
+    color: var(--gold);
+    border-radius: 2px;
+    font-size: 18px;
+    cursor: pointer;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    transition: all 0.2s;
+  }
+  .bet-btn:hover { background: rgba(201,168,76,0.15); }
+
+  .spin-result {
+    min-height: 40px;
+    font-family: 'Cormorant Garamond', serif;
+    font-size: 22px;
+    margin-bottom: 16px;
+    transition: all 0.3s;
+  }
+
+  .win-text { color: var(--gold); }
+  .lose-text { color: var(--text-muted); }
+
+  /* ─── ROULETTE ─── */
+  .roulette-wheel {
+    width: 200px; height: 200px;
+    border-radius: 50%;
+    background: conic-gradient(
+      #C0392B 0deg 9.7deg, #1a1a1a 9.7deg 19.4deg, #C0392B 19.4deg 29.1deg, #1a1a1a 29.1deg 38.8deg,
+      #C0392B 38.8deg 48.5deg, #1a1a1a 48.5deg 58.2deg, #C0392B 58.2deg 67.9deg, #1a1a1a 67.9deg 77.6deg,
+      #C0392B 77.6deg 87.3deg, #1a1a1a 87.3deg 97deg, #C0392B 97deg 106.7deg, #1a1a1a 106.7deg 116.4deg,
+      #C0392B 116.4deg 126.1deg, #1a1a1a 126.1deg 135.8deg, #C0392B 135.8deg 145.5deg, #1a1a1a 145.5deg 155.2deg,
+      #C0392B 155.2deg 164.9deg, #006600 164.9deg 174.6deg, #C0392B 174.6deg 184.3deg, #1a1a1a 184.3deg 194deg,
+      #C0392B 194deg 203.7deg, #1a1a1a 203.7deg 213.4deg, #C0392B 213.4deg 223.1deg, #1a1a1a 223.1deg 232.8deg,
+      #C0392B 232.8deg 242.5deg, #1a1a1a 242.5deg 252.2deg, #C0392B 252.2deg 261.9deg, #1a1a1a 261.9deg 271.6deg,
+      #C0392B 271.6deg 281.3deg, #1a1a1a 281.3deg 291deg, #C0392B 291deg 300.7deg, #1a1a1a 300.7deg 310.4deg,
+      #C0392B 310.4deg 320.1deg, #1a1a1a 320.1deg 329.8deg, #C0392B 329.8deg 339.5deg, #1a1a1a 339.5deg 349.2deg,
+      #C0392B 349.2deg 360deg
+    );
+    border: 6px solid var(--gold-dark);
+    box-shadow: 0 0 0 4px rgba(201,168,76,0.1), 0 0 40px rgba(0,0,0,0.5);
+    margin: 0 auto 24px;
+    position: relative;
+    transition: transform 3s cubic-bezier(0.17, 0.67, 0.12, 0.99);
+  }
+
+  .wheel-center {
+    position: absolute;
+    width: 40px; height: 40px;
+    background: var(--gold);
+    border-radius: 50%;
+    top: 50%; left: 50%;
+    transform: translate(-50%, -50%);
+    border: 3px solid var(--black);
+  }
+
+  .roulette-bet-grid {
+    display: grid;
+    grid-template-columns: repeat(4, 1fr);
+    gap: 6px;
+    margin-bottom: 16px;
+  }
+
+  .r-bet-btn {
+    padding: 8px 4px;
+    border-radius: 2px;
+    border: 1px solid rgba(255,255,255,0.1);
+    background: var(--dark4);
+    color: var(--white);
+    font-size: 12px;
+    cursor: pointer;
+    transition: all 0.2s;
+    text-align: center;
+  }
+  .r-bet-btn:hover { opacity: 0.8; }
+  .r-bet-btn.selected { border-color: var(--gold); box-shadow: 0 0 8px rgba(201,168,76,0.3); }
+  .r-bet-red { background: rgba(192,57,43,0.3); }
+  .r-bet-black { background: rgba(26,26,26,0.8); }
+  .r-bet-green { background: rgba(0,102,0,0.5); }
+
+  /* ─── BLACKJACK ─── */
+  .blackjack-table {
+    background: #0d4a0d;
+    border: 2px solid rgba(201,168,76,0.2);
+    border-radius: 8px;
+    padding: 24px;
+    text-align: center;
+  }
+
+  .card-hand { display: flex; gap: 8px; justify-content: center; margin: 12px 0; flex-wrap: wrap; }
+
+  .playing-card {
+    width: 56px; height: 80px;
+    background: white;
+    border-radius: 4px;
+    border: 1px solid #ddd;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    font-size: 18px;
+    font-weight: 700;
+    color: #1a1a1a;
+    box-shadow: 2px 2px 8px rgba(0,0,0,0.3);
+    position: relative;
+  }
+
+  .playing-card.red { color: #C0392B; }
+  .playing-card.back { background: linear-gradient(135deg, #1a237e, #283593); color: transparent; font-size: 28px; }
+
+  .hand-label { font-size: 11px; text-transform: uppercase; letter-spacing: 1px; color: rgba(255,255,255,0.5); margin-bottom: 4px; }
+  .hand-value { font-family: 'Cormorant Garamond', serif; font-size: 20px; color: var(--gold); }
+
+  .bj-actions { display: flex; gap: 8px; justify-content: center; flex-wrap: wrap; margin-top: 16px; }
+  .bj-btn {
+    padding: 10px 20px;
+    border-radius: 2px;
+    border: none;
+    font-size: 13px;
+    letter-spacing: 1px;
+    cursor: pointer;
+    font-family: 'DM Sans';
+    text-transform: uppercase;
+    transition: all 0.2s;
+  }
+
+  /* ─── FOOTER ─── */
+  footer {
+    background: var(--dark);
+    border-top: 1px solid rgba(201,168,76,0.08);
+    padding: 40px 48px;
+    text-align: center;
+  }
+
+  .footer-logo {
+    font-family: 'Cormorant Garamond', serif;
+    font-size: 20px;
+    color: var(--gold);
+    margin-bottom: 16px;
+    letter-spacing: 3px;
+    text-transform: uppercase;
+  }
+
+  .footer-badges {
+    display: flex;
+    gap: 16px;
+    justify-content: center;
+    margin-bottom: 16px;
+    flex-wrap: wrap;
+  }
+
+  .footer-badge {
+    background: rgba(201,168,76,0.08);
+    border: 1px solid rgba(201,168,76,0.15);
+    border-radius: 4px;
+    padding: 6px 14px;
+    font-size: 11px;
+    color: var(--gold);
+    letter-spacing: 1px;
+  }
+
+  footer p { font-size: 12px; color: var(--text-muted); max-width: 600px; margin: 0 auto; line-height: 1.7; }
+
+  /* ─── NOTIFICATIONS ─── */
+  .notification {
+    position: fixed;
+    bottom: 24px; right: 24px;
+    background: var(--dark3);
+    border: 1px solid rgba(201,168,76,0.2);
+    border-radius: 4px;
+    padding: 16px 20px;
+    font-size: 14px;
+    z-index: 9998;
+    transform: translateX(120%);
+    transition: transform 0.4s cubic-bezier(0.34, 1.56, 0.64, 1);
+    max-width: 320px;
+    display: flex;
+    align-items: center;
+    gap: 10px;
+  }
+
+  .notification.show { transform: translateX(0); }
+  .notification.success { border-color: rgba(39,174,96,0.4); }
+  .notification.error { border-color: rgba(192,57,43,0.4); }
+
+  /* ─── MISC ─── */
+  .divider {
+    height: 1px;
+    background: linear-gradient(to right, transparent, rgba(201,168,76,0.2), transparent);
+    margin: 0 48px;
+  }
+
+  .page { display: none; }
+  .page.active { display: block; }
+
+  .games-modal-container {
+    max-width: 700px;
+    width: 100%;
+  }
+
+  @media (max-width: 768px) {
+    header { padding: 16px 20px; }
+    nav { display: none; }
+    section { padding: 60px 20px; }
+    .payment-grid { grid-template-columns: 1fr; }
+    .stats-bar { gap: 32px; flex-wrap: wrap; padding: 24px 20px; }
+    .hero { padding: 100px 20px 60px; }
+  }
+
+  .tag-new { background: var(--gold); }
+  .tag-hot { background: var(--red); }
+  .tag-live { background: var(--green); }
+
+  .mega-jackpot {
+    text-align: center;
+    padding: 24px;
+    background: var(--dark3);
+    border: 1px solid rgba(201,168,76,0.2);
+    border-radius: 4px;
+    margin-bottom: 40px;
+    max-width: 400px;
+    margin: 0 auto 40px;
+  }
+
+  .jackpot-amount {
+    font-family: 'Cormorant Garamond', serif;
+    font-size: 52px;
+    color: var(--gold);
+    text-shadow: 0 0 30px rgba(201,168,76,0.4);
+    font-weight: 600;
+    display: block;
+    animation: pulse 2s ease-in-out infinite;
+  }
+
+  @keyframes pulse {
+    0%, 100% { text-shadow: 0 0 20px rgba(201,168,76,0.4); }
+    50% { text-shadow: 0 0 40px rgba(201,168,76,0.7); }
+  }
+
+  .jackpot-label { font-size: 11px; text-transform: uppercase; letter-spacing: 2px; color: var(--text-muted); }
+</style>
+</head>
+<body>
+
+<!-- NOTIFICATION -->
+<div class="notification" id="notification">
+  <span id="notification-icon">✓</span>
+  <span id="notification-text"></span>
+</div>
+
+<!-- HEADER -->
+<header>
+  <div class="logo">Luxe<span>Play</span></div>
+  <nav>
+    <a onclick="showPage('home')">Accueil</a>
+    <a onclick="showPage('games')">Jeux</a>
+    <a onclick="showPage('payments')">Caisse</a>
+    <a onclick="showPage('transactions')">Historique</a>
+  </nav>
+  <div class="header-actions" id="header-actions">
+    <button class="btn btn-outline" onclick="openModal('login-modal')">Connexion</button>
+    <button class="btn btn-gold" onclick="openModal('register-modal')">S'inscrire</button>
+  </div>
+</header>
+
+<!-- ═══════════════ HOME PAGE ═══════════════ -->
+<div class="page active" id="page-home">
+
+  <!-- HERO -->
+  <section class="hero">
+    <div class="hero-bg"></div>
+    <div class="hero-content">
+      <div class="hero-badge">🏛️ Licencié Malta Gaming Authority</div>
+      <h1>L'Excellence du<br><em>Casino Classique</em></h1>
+      <p>Jeux certifiés, paiements sécurisés, expérience d'exception. Votre casino de référence en Europe.</p>
+      <div class="hero-actions">
+        <button class="btn btn-gold" style="padding:14px 36px;font-size:15px" onclick="openModal('register-modal')">Jouer Maintenant</button>
+        <button class="btn btn-outline" style="padding:14px 36px;font-size:15px" onclick="showPage('games')">Voir les Jeux</button>
+      </div>
+    </div>
+  </section>
+
+  <!-- STATS -->
+  <div class="stats-bar">
+    <div class="stat"><span class="stat-value" id="stat-jackpot">€847,293</span><span class="stat-label">Jackpot Actuel</span></div>
+    <div class="stat"><span class="stat-value">500+</span><span class="stat-label">Jeux Disponibles</span></div>
+    <div class="stat"><span class="stat-value">24/7</span><span class="stat-label">Support Client</span></div>
+    <div class="stat"><span class="stat-value">€10</span><span class="stat-label">Dépôt Minimum</span></div>
+  </div>
+
+  <!-- FEATURED GAMES -->
+  <section style="background:var(--dark);padding:80px 48px">
+    <div class="section-header">
+      <span class="section-tag">✦ Sélection</span>
+      <h2 class="section-title">Jeux Populaires</h2>
+    </div>
+
+    <div class="mega-jackpot">
+      <span class="jackpot-label">🎰 Jackpot Progressif</span>
+      <span class="jackpot-amount" id="jackpot-display">€847,293</span>
+      <span class="jackpot-label">mis à jour en temps réel</span>
+    </div>
+
+    <div class="games-grid">
+      <div class="game-card" onclick="requireLogin(() => openGame('slots'))">
+        <div class="game-thumb" style="background:linear-gradient(135deg,#1a0a2e,#2d1b69)">🎰<div class="game-overlay"><button class="btn btn-gold" style="font-size:12px;padding:8px 16px">▶ Jouer</button></div></div>
+        <div class="game-badge tag-hot">HOT</div>
+        <div class="game-info"><div class="game-name">Diamond Fortune</div><div class="game-rtp">RTP: 96.5%</div><div class="game-provider">NetEnt</div></div>
+      </div>
+      <div class="game-card" onclick="requireLogin(() => openGame('roulette'))">
+        <div class="game-thumb" style="background:linear-gradient(135deg,#0d1b0d,#1a3d1a)">🎡<div class="game-overlay"><button class="btn btn-gold" style="font-size:12px;padding:8px 16px">▶ Jouer</button></div></div>
+        <div class="game-badge tag-live" style="background:var(--green)">LIVE</div>
+        <div class="game-info"><div class="game-name">Roulette Européenne</div><div class="game-rtp">RTP: 97.3%</div><div class="game-provider">Evolution Gaming</div></div>
+      </div>
+      <div class="game-card" onclick="requireLogin(() => openGame('blackjack'))">
+        <div class="game-thumb" style="background:linear-gradient(135deg,#0a1628,#1e3a5f)">🃏<div class="game-overlay"><button class="btn btn-gold" style="font-size:12px;padding:8px 16px">▶ Jouer</button></div></div>
+        <div class="game-badge tag-new">NEW</div>
+        <div class="game-info"><div class="game-name">Blackjack VIP</div><div class="game-rtp">RTP: 99.5%</div><div class="game-provider">Playtech</div></div>
+      </div>
+      <div class="game-card" onclick="requireLogin(() => openGame('slots'))">
+        <div class="game-thumb" style="background:linear-gradient(135deg,#2e1a00,#7d4e00)">🏆<div class="game-overlay"><button class="btn btn-gold" style="font-size:12px;padding:8px 16px">▶ Jouer</button></div></div>
+        <div class="game-info"><div class="game-name">Gold Rush Mega</div><div class="game-rtp">RTP: 95.8%</div><div class="game-provider">Microgaming</div></div>
+      </div>
+      <div class="game-card" onclick="requireLogin(() => openGame('roulette'))">
+        <div class="game-thumb" style="background:linear-gradient(135deg,#1a0f0f,#4a1f1f)">🎲<div class="game-overlay"><button class="btn btn-gold" style="font-size:12px;padding:8px 16px">▶ Jouer</button></div></div>
+        <div class="game-info"><div class="game-name">Roulette Française</div><div class="game-rtp">RTP: 98.6%</div><div class="game-provider">Evolution</div></div>
+      </div>
+      <div class="game-card" onclick="requireLogin(() => openGame('slots'))">
+        <div class="game-thumb" style="background:linear-gradient(135deg,#0f1a2e,#1a2e4a)">🌊<div class="game-overlay"><button class="btn btn-gold" style="font-size:12px;padding:8px 16px">▶ Jouer</button></div></div>
+        <div class="game-badge tag-hot">HOT</div>
+        <div class="game-info"><div class="game-name">Ocean Treasure</div><div class="game-rtp">RTP: 96.2%</div><div class="game-provider">SoftSwiss</div></div>
+      </div>
+    </div>
+  </section>
+
+</div>
+
+<!-- ═══════════════ GAMES PAGE ═══════════════ -->
+<div class="page" id="page-games">
+  <div style="padding-top:80px">
+    <section class="games-section">
+      <div class="section-header">
+        <span class="section-tag">✦ Catalogue</span>
+        <h2 class="section-title">Tous les Jeux</h2>
+      </div>
+      <div class="games-filter">
+        <button class="filter-btn active" onclick="filterGames(this,'all')">Tous</button>
+        <button class="filter-btn" onclick="filterGames(this,'slots')">Machines à Sous</button>
+        <button class="filter-btn" onclick="filterGames(this,'table')">Table</button>
+        <button class="filter-btn" onclick="filterGames(this,'live')">Live Casino</button>
+        <button class="filter-btn" onclick="filterGames(this,'jackpot')">Jackpots</button>
+      </div>
+      <div class="games-grid" id="all-games-grid">
+        <div class="game-card" data-cat="slots" onclick="requireLogin(() => openGame('slots'))"><div class="game-thumb" style="background:linear-gradient(135deg,#1a0a2e,#2d1b69)">🎰<div class="game-overlay"><button class="btn btn-gold" style="font-size:12px;padding:8px 16px">▶ Jouer</button></div></div><div class="game-badge tag-hot">HOT</div><div class="game-info"><div class="game-name">Diamond Fortune</div><div class="game-rtp">RTP: 96.5%</div><div class="game-provider">NetEnt</div></div></div>
+        <div class="game-card" data-cat="table live" onclick="requireLogin(() => openGame('roulette'))"><div class="game-thumb" style="background:linear-gradient(135deg,#0d1b0d,#1a3d1a)">🎡<div class="game-overlay"><button class="btn btn-gold" style="font-size:12px;padding:8px 16px">▶ Jouer</button></div></div><div class="game-badge tag-live" style="background:var(--green)">LIVE</div><div class="game-info"><div class="game-name">Roulette Européenne</div><div class="game-rtp">RTP: 97.3%</div><div class="game-provider">Evolution</div></div></div>
+        <div class="game-card" data-cat="table live" onclick="requireLogin(() => openGame('blackjack'))"><div class="game-thumb" style="background:linear-gradient(135deg,#0a1628,#1e3a5f)">🃏<div class="game-overlay"><button class="btn btn-gold" style="font-size:12px;padding:8px 16px">▶ Jouer</button></div></div><div class="game-badge tag-new">NEW</div><div class="game-info"><div class="game-name">Blackjack VIP</div><div class="game-rtp">RTP: 99.5%</div><div class="game-provider">Playtech</div></div></div>
+        <div class="game-card" data-cat="jackpot slots" onclick="requireLogin(() => openGame('slots'))"><div class="game-thumb" style="background:linear-gradient(135deg,#2e1a00,#7d4e00)">🏆<div class="game-overlay"><button class="btn btn-gold" style="font-size:12px;padding:8px 16px">▶ Jouer</button></div></div><div class="game-info"><div class="game-name">Gold Rush Mega</div><div class="game-rtp">RTP: 95.8%</div><div class="game-provider">Microgaming</div></div></div>
+        <div class="game-card" data-cat="table" onclick="requireLogin(() => openGame('roulette'))"><div class="game-thumb" style="background:linear-gradient(135deg,#1a0f0f,#4a1f1f)">🎲<div class="game-overlay"><button class="btn btn-gold" style="font-size:12px;padding:8px 16px">▶ Jouer</button></div></div><div class="game-info"><div class="game-name">Roulette Française</div><div class="game-rtp">RTP: 98.6%</div><div class="game-provider">Evolution</div></div></div>
+        <div class="game-card" data-cat="slots jackpot" onclick="requireLogin(() => openGame('slots'))"><div class="game-thumb" style="background:linear-gradient(135deg,#0f1a2e,#1a2e4a)">🌊<div class="game-overlay"><button class="btn btn-gold" style="font-size:12px;padding:8px 16px">▶ Jouer</button></div></div><div class="game-badge tag-hot">HOT</div><div class="game-info"><div class="game-name">Ocean Treasure</div><div class="game-rtp">RTP: 96.2%</div><div class="game-provider">SoftSwiss</div></div></div>
+        <div class="game-card" data-cat="slots" onclick="requireLogin(() => openGame('slots'))"><div class="game-thumb" style="background:linear-gradient(135deg,#1a1000,#3d2800)">🌟<div class="game-overlay"><button class="btn btn-gold" style="font-size:12px;padding:8px 16px">▶ Jouer</button></div></div><div class="game-info"><div class="game-name">Starburst XXXtreme</div><div class="game-rtp">RTP: 96.0%</div><div class="game-provider">NetEnt</div></div></div>
+        <div class="game-card" data-cat="table" onclick="requireLogin(() => openGame('blackjack'))"><div class="game-thumb" style="background:linear-gradient(135deg,#001a0d,#003d1e)">🂡<div class="game-overlay"><button class="btn btn-gold" style="font-size:12px;padding:8px 16px">▶ Jouer</button></div></div><div class="game-info"><div class="game-name">Baccarat Premium</div><div class="game-rtp">RTP: 98.9%</div><div class="game-provider">Playtech</div></div></div>
+      </div>
+    </section>
+  </div>
+</div>
+
+<!-- ═══════════════ PAYMENTS PAGE ═══════════════ -->
+<div class="page" id="page-payments">
+  <div style="padding-top:80px">
+    <section class="payment-section">
+      <div class="section-header">
+        <span class="section-tag">✦ Caisse Sécurisée</span>
+        <h2 class="section-title">Dépôt & Retrait</h2>
+      </div>
+
+      <div id="payment-login-required" style="text-align:center;padding:40px;display:none">
+        <p style="color:var(--text-muted);margin-bottom:20px">Connectez-vous pour accéder à la caisse</p>
+        <button class="btn btn-gold" onclick="openModal('login-modal')">Se Connecter</button>
+      </div>
+
+      <div id="payment-forms">
+        <div class="payment-grid">
+          <!-- DEPOSIT -->
+          <div class="payment-card">
+            <h3>💳 Dépôt</h3>
+            <p>Minimum 10 € · Instantané · Sécurisé par Stripe</p>
+
+            <div class="form-group">
+              <label>Montant (€)</label>
+              <div class="amount-presets">
+                <div class="preset-btn" onclick="selectPreset(this, 10)">10 €</div>
+                <div class="preset-btn" onclick="selectPreset(this, 25)">25 €</div>
+                <div class="preset-btn" onclick="selectPreset(this, 50)">50 €</div>
+                <div class="preset-btn" onclick="selectPreset(this, 100)">100 €</div>
+              </div>
+              <input type="number" id="deposit-amount" placeholder="Montant personnalisé" min="10" value="25">
+            </div>
+
+            <div class="form-group">
+              <label>Informations de carte</label>
+              <div id="card-element"></div>
+            </div>
+
+            <button class="btn btn-gold" style="width:100%;padding:14px;margin-top:8px" onclick="processDeposit()">
+              Déposer →
+            </button>
+
+            <div class="stripe-badge">
+              <svg width="40" height="16" viewBox="0 0 40 16" fill="none"><path d="M7.5 5.5C7.5 4.9 8 4.5 8.7 4.5C9.7 4.5 10.7 5 11.3 5.6L12.3 3.9C11.4 3.1 10.1 2.5 8.5 2.5C6.2 2.5 4.7 3.8 4.7 5.7C4.7 9.2 9.6 8.4 9.6 10.2C9.6 10.9 9 11.4 8.2 11.4C7 11.4 5.8 10.8 5.1 10L4 11.8C5 12.8 6.5 13.5 8.1 13.5C10.6 13.5 12.4 12.2 12.4 10.1C12.4 6.4 7.5 7.2 7.5 5.5Z" fill="#6772E5"/></svg>
+              Paiements sécurisés par Stripe
+            </div>
+          </div>
+
+          <!-- WITHDRAWAL -->
+          <div class="payment-card">
+            <h3>🏦 Retrait</h3>
+            <p>Minimum 20 € · 1–3 jours ouvrés · Virement bancaire</p>
+
+            <div class="form-group">
+              <label>Solde disponible</label>
+              <div style="background:var(--dark4);border:1px solid rgba(201,168,76,0.2);padding:12px 16px;border-radius:2px;font-family:'Cormorant Garamond',serif;font-size:22px;color:var(--gold)" id="withdraw-balance-display">—</div>
+            </div>
+
+            <div class="form-group">
+              <label>Montant à retirer (€)</label>
+              <div class="amount-presets">
+                <div class="preset-btn" onclick="selectWithdrawPreset(this, 20)">20 €</div>
+                <div class="preset-btn" onclick="selectWithdrawPreset(this, 50)">50 €</div>
+                <div class="preset-btn" onclick="selectWithdrawPreset(this, 100)">100 €</div>
+                <div class="preset-btn" onclick="selectWithdrawPreset(this, 'all')">Tout</div>
+              </div>
+              <input type="number" id="withdraw-amount" placeholder="Montant" min="20">
+            </div>
+
+            <div class="form-group">
+              <label>IBAN</label>
+              <input type="text" id="iban" placeholder="FR76 XXXX XXXX XXXX XXXX XXXX XXX">
+            </div>
+
+            <div class="form-group">
+              <label>Titulaire du compte</label>
+              <input type="text" id="account-name" placeholder="Prénom Nom">
+            </div>
+
+            <button class="btn btn-green" style="width:100%;padding:14px;margin-top:8px" onclick="processWithdrawal()">
+              Retirer →
+            </button>
+          </div>
+        </div>
+      </div>
+    </section>
+  </div>
+</div>
+
+<!-- ═══════════════ TRANSACTIONS PAGE ═══════════════ -->
+<div class="page" id="page-transactions">
+  <div style="padding-top:80px">
+    <section style="background:var(--dark2)">
+      <div class="section-header">
+        <span class="section-tag">✦ Historique</span>
+        <h2 class="section-title">Mes Transactions</h2>
+      </div>
+      <div style="max-width:700px;margin:0 auto;background:var(--dark3);border:1px solid rgba(255,255,255,0.06);border-radius:4px;padding:24px">
+        <div class="transactions" id="transactions-list">
+          <p style="text-align:center;color:var(--text-muted);padding:20px">Connectez-vous pour voir vos transactions</p>
+        </div>
+      </div>
+    </section>
+  </div>
+</div>
+
+<!-- ═══════════════ FOOTER ═══════════════ -->
+<footer>
+  <div class="footer-logo">LuxePlay Casino</div>
+  <div class="footer-badges">
+    <div class="footer-badge">🏛️ MGA Licencié</div>
+    <div class="footer-badge">🔒 SSL Sécurisé</div>
+    <div class="footer-badge">✓ RNG Certifié</div>
+    <div class="footer-badge">18+ Jeu Responsable</div>
+  </div>
+  <p>LuxePlay Casino est licencié et réglementé par la Malta Gaming Authority (Licence N° MGA/B2C/XXX/2024). Les jeux d'argent peuvent créer une dépendance. Jouez de manière responsable. 18+</p>
+</footer>
+
+<!-- ═══════════════ MODALS ═══════════════ -->
+
+<!-- LOGIN MODAL -->
+<div class="modal-overlay" id="login-modal">
+  <div class="modal">
+    <button class="modal-close" onclick="closeModal('login-modal')">×</button>
+    <h2>Connexion</h2>
+    <p>Accédez à votre compte LuxePlay</p>
+    <div class="form-group"><label>Email</label><input type="email" id="login-email" placeholder="votre@email.com"></div>
+    <div class="form-group"><label>Mot de passe</label><input type="password" id="login-password" placeholder="••••••••"></div>
+    <button class="btn btn-gold" style="width:100%;padding:14px;margin-top:8px" onclick="login()">Se Connecter</button>
+    <p style="text-align:center;margin-top:16px;font-size:13px;color:var(--text-muted)">Pas encore de compte ? <a onclick="closeModal('login-modal');openModal('register-modal')" style="color:var(--gold);cursor:pointer">S'inscrire</a></p>
+  </div>
+</div>
+
+<!-- REGISTER MODAL -->
+<div class="modal-overlay" id="register-modal">
+  <div class="modal">
+    <button class="modal-close" onclick="closeModal('register-modal')">×</button>
+    <h2>Créer un Compte</h2>
+    <p>Rejoignez LuxePlay Casino — inscription gratuite</p>
+    <div class="form-group"><label>Prénom & Nom</label><input type="text" id="reg-name" placeholder="Jean Dupont"></div>
+    <div class="form-group"><label>Email</label><input type="email" id="reg-email" placeholder="votre@email.com"></div>
+    <div class="form-group"><label>Mot de passe</label><input type="password" id="reg-password" placeholder="Minimum 8 caractères"></div>
+    <div class="form-group"><label>Date de naissance</label><input type="date" id="reg-dob"></div>
+    <div style="font-size:12px;color:var(--text-muted);margin-bottom:16px;line-height:1.6">
+      ✓ Je certifie avoir 18 ans ou plus &nbsp;·&nbsp; ✓ J'accepte les CGU &nbsp;·&nbsp; ✓ Jeu responsable
+    </div>
+    <button class="btn btn-gold" style="width:100%;padding:14px" onclick="register()">Créer mon Compte →</button>
+  </div>
+</div>
+
+<!-- SLOTS GAME MODAL -->
+<div class="modal-overlay" id="slots-modal">
+  <div class="modal games-modal-container">
+    <button class="modal-close" onclick="closeModal('slots-modal')">×</button>
+    <h2>🎰 Diamond Fortune</h2>
+    <p>RTP: 96.5% · Mise min: 0.10€</p>
+    <div class="slot-machine">
+      <div class="slot-reels" id="slot-reels">
+        <div class="reel" id="reel-0">🍒</div>
+        <div class="reel" id="reel-1">💎</div>
+        <div class="reel" id="reel-2">⭐</div>
+        <div class="reel" id="reel-3">🍒</div>
+        <div class="reel" id="reel-4">🔔</div>
+      </div>
+      <div class="bet-controls">
+        <button class="bet-btn" onclick="changeBet(-0.1)">−</button>
+        <div class="bet-display" id="bet-display">0.50 €</div>
+        <button class="bet-btn" onclick="changeBet(0.1)">+</button>
+      </div>
+      <div class="spin-result" id="spin-result"></div>
+      <button class="btn btn-gold" style="width:100%;padding:14px;font-size:15px" onclick="spinSlots()" id="spin-btn">
+        🎰 TOURNER
+      </button>
+      <div style="margin-top:12px;font-size:12px;color:var(--text-muted)">Solde: <span id="slot-balance" style="color:var(--gold)">—</span></div>
+    </div>
+  </div>
+</div>
+
+<!-- ROULETTE GAME MODAL -->
+<div class="modal-overlay" id="roulette-modal">
+  <div class="modal games-modal-container">
+    <button class="modal-close" onclick="closeModal('roulette-modal')">×</button>
+    <h2>🎡 Roulette Européenne</h2>
+    <p>RTP: 97.3% · 0 = Vert (36:1)</p>
+    <div style="text-align:center">
+      <div class="roulette-wheel" id="roulette-wheel"><div class="wheel-center"></div></div>
+      <div style="font-family:'Cormorant Garamond',serif;font-size:28px;color:var(--gold);margin-bottom:16px" id="roulette-result">—</div>
+      <div class="roulette-bet-grid">
+        <button class="r-bet-btn r-bet-red" onclick="setRouletteBet(this,'rouge')" data-bet="rouge">Rouge (1:1)</button>
+        <button class="r-bet-btn r-bet-black" onclick="setRouletteBet(this,'noir')" data-bet="noir">Noir (1:1)</button>
+        <button class="r-bet-btn" onclick="setRouletteBet(this,'pair')" data-bet="pair">Pair (1:1)</button>
+        <button class="r-bet-btn" onclick="setRouletteBet(this,'impair')" data-bet="impair">Impair (1:1)</button>
+        <button class="r-bet-btn" onclick="setRouletteBet(this,'1-18')" data-bet="1-18">1–18 (1:1)</button>
+        <button class="r-bet-btn" onclick="setRouletteBet(this,'19-36')" data-bet="19-36">19–36 (1:1)</button>
+        <button class="r-bet-btn r-bet-green" onclick="setRouletteBet(this,'vert')" data-bet="vert">0 Vert (35:1)</button>
+        <button class="r-bet-btn" onclick="setRouletteBet(this,'dozen1')" data-bet="dozen1">1–12 (2:1)</button>
+      </div>
+      <div style="display:flex;gap:8px;align-items:center;justify-content:center;margin-bottom:12px">
+        <span style="font-size:13px;color:var(--text-muted)">Mise:</span>
+        <input type="number" id="roulette-bet-amount" value="1" min="0.5" max="500" step="0.5" style="width:80px;background:var(--dark4);border:1px solid rgba(201,168,76,0.2);color:var(--gold);padding:8px;border-radius:2px;text-align:center;font-size:14px">
+        <span style="color:var(--gold)">€</span>
+      </div>
+      <button class="btn btn-gold" style="width:100%;padding:14px" onclick="spinRoulette()" id="roulette-btn">🎡 LANCER</button>
+      <div style="margin-top:10px;font-size:12px;color:var(--text-muted)">Solde: <span id="roulette-balance" style="color:var(--gold)">—</span> &nbsp;·&nbsp; Pari: <span id="selected-bet-label" style="color:var(--white2)">Choisissez un pari</span></div>
+    </div>
+  </div>
+</div>
+
+<!-- BLACKJACK GAME MODAL -->
+<div class="modal-overlay" id="blackjack-modal">
+  <div class="modal games-modal-container">
+    <button class="modal-close" onclick="closeModal('blackjack-modal')">×</button>
+    <h2>🃏 Blackjack VIP</h2>
+    <p>RTP: 99.5% · Objectif: battre le croupier sans dépasser 21</p>
+    <div class="blackjack-table">
+      <div class="hand-label">Croupier</div>
+      <div class="card-hand" id="dealer-hand"></div>
+      <div class="hand-value" id="dealer-value">—</div>
+      <div style="height:16px"></div>
+      <div class="hand-label">Votre Main</div>
+      <div class="card-hand" id="player-hand"></div>
+      <div class="hand-value" id="player-value">—</div>
+      <div style="margin-top:16px;font-family:'Cormorant Garamond',serif;font-size:20px;color:var(--gold)" id="bj-result"></div>
+      <div style="display:flex;gap:8px;align-items:center;justify-content:center;margin:12px 0">
+        <span style="font-size:13px;color:rgba(255,255,255,0.5)">Mise:</span>
+        <input type="number" id="bj-bet" value="5" min="1" max="500" style="width:80px;background:rgba(0,0,0,0.3);border:1px solid rgba(201,168,76,0.3);color:var(--gold);padding:8px;border-radius:2px;text-align:center;font-size:14px">
+        <span style="color:var(--gold)">€</span>
+      </div>
+      <div class="bj-actions" id="bj-actions">
+        <button class="bj-btn btn-gold" onclick="bjDeal()" id="bj-deal-btn">🃏 Distribuer</button>
+      </div>
+      <div style="margin-top:10px;font-size:12px;color:rgba(255,255,255,0.4)">Solde: <span id="bj-balance" style="color:var(--gold)">—</span></div>
+    </div>
+  </div>
+</div>
+
+<script>
+// ═══════════════ STATE ═══════════════
+let currentUser = null;
+let stripe = null;
+let cardElement = null;
+let slotBet = 0.5;
+let rouletteBetType = null;
+let bjGameState = null;
+
+const SLOT_SYMBOLS = ['🍒','💎','⭐','🔔','🍋','🎰','🍇','💰'];
+const SLOT_COMBOS = {
+  '💎💎💎💎💎': 200, '🎰🎰🎰🎰🎰': 100,
+  '⭐⭐⭐⭐⭐': 50, '🔔🔔🔔🔔🔔': 20,
+  '🍒🍒🍒': 5, '💎💎💎': 10
+};
+
+// ═══════════════ INIT ═══════════════
+window.onload = () => {
+  initStripe();
+  animateJackpot();
+  checkPage();
+};
+
+function initStripe() {
+  // Demo mode — replace 'pk_test_...' with your real Stripe publishable key
+  try {
+    stripe = Stripe('pk_test_51ExampleKeyReplaceWithYourRealStripePublishableKey');
+    const elements = stripe.elements({
+      appearance: {
+        theme: 'night',
+        variables: { colorPrimary: '#C9A84C', colorBackground: '#252525', colorText: '#F5F0E8' }
+      }
+    });
+    cardElement = elements.create('card');
+    cardElement.mount('#card-element');
+  } catch(e) {
+    document.getElementById('card-element').innerHTML = '<div style="background:var(--dark4);padding:14px;border-radius:2px;font-size:13px;color:var(--text-muted)">🔑 Remplacez la clé Stripe publique par votre vraie clé dans le code</div>';
+  }
+}
+
+function animateJackpot() {
+  let amount = 847293;
+  setInterval(() => {
+    amount += Math.floor(Math.random() * 50 + 1);
+    const fmt = '€' + amount.toLocaleString('fr-FR');
+    document.getElementById('stat-jackpot').textContent = fmt;
+    document.getElementById('jackpot-display').textContent = fmt;
+  }, 2000);
+}
+
+// ═══════════════ NAVIGATION ═══════════════
+function showPage(page) {
+  document.querySelectorAll('.page').forEach(p => p.classList.remove('active'));
+  document.getElementById('page-' + page).classList.add('active');
+  window.scrollTo(0, 0);
+  if (page === 'payments') updatePaymentPage();
+  if (page === 'transactions') updateTransactionsPage();
+}
+
+function checkPage() {}
+
+// ═══════════════ AUTH ═══════════════
+function login() {
+  const email = document.getElementById('login-email').value.trim();
+  const pw = document.getElementById('login-password').value;
+  if (!email || !pw) { showNotif('Remplissez tous les champs', 'error'); return; }
+
+  // Simulate login — in production: call your backend API
+  const stored = localStorage.getItem('lp_user_' + email);
+  if (!stored) { showNotif('Compte introuvable', 'error'); return; }
+  currentUser = JSON.parse(stored);
+  onLogin();
+  closeModal('login-modal');
+  showNotif('Bienvenue, ' + currentUser.name.split(' ')[0] + ' !', 'success');
+}
+
+function register() {
+  const name = document.getElementById('reg-name').value.trim();
+  const email = document.getElementById('reg-email').value.trim();
+  const pw = document.getElementById('reg-password').value;
+  const dob = document.getElementById('reg-dob').value;
+  if (!name || !email || !pw || !dob) { showNotif('Remplissez tous les champs', 'error'); return; }
+  if (pw.length < 8) { showNotif('Mot de passe trop court (8 min)', 'error'); return; }
+  const age = (new Date() - new Date(dob)) / 31557600000;
+  if (age < 18) { showNotif('Vous devez avoir 18 ans minimum', 'error'); return; }
+
+  currentUser = { name, email, balance: 0, transactions: [] };
+  localStorage.setItem('lp_user_' + email, JSON.stringify(currentUser));
+  onLogin();
+  closeModal('register-modal');
+  showNotif('Compte créé ! Bienvenue, ' + name.split(' ')[0] + ' !', 'success');
+}
+
+function onLogin() {
+  const headerActions = document.getElementById('header-actions');
+  headerActions.innerHTML = `
+    <div class="balance-bar">
+      <div>
+        <div class="balance-label">Solde</div>
+        <div class="balance-amount" id="header-balance">€${currentUser.balance.toFixed(2)}</div>
+      </div>
+    </div>
+    <button class="btn btn-outline" onclick="logout()">Déconnexion</button>
+    <button class="btn btn-gold" onclick="showPage('payments')">+ Déposer</button>
+  `;
+  updatePaymentPage();
+}
+
+function logout() {
+  currentUser = null;
+  location.reload();
+}
+
+function saveUser() {
+  if (!currentUser) return;
+  localStorage.setItem('lp_user_' + currentUser.email, JSON.stringify(currentUser));
+  // Update balance displays
+  const hb = document.getElementById('header-balance');
+  if (hb) hb.textContent = '€' + currentUser.balance.toFixed(2);
+  const wb = document.getElementById('withdraw-balance-display');
+  if (wb) wb.textContent = '€' + currentUser.balance.toFixed(2);
+}
+
+function requireLogin(cb) {
+  if (!currentUser) { openModal('login-modal'); return; }
+  cb();
+}
+
+// ═══════════════ PAYMENT PAGE ═══════════════
+function updatePaymentPage() {
+  if (!currentUser) {
+    document.getElementById('payment-login-required').style.display = 'block';
+    document.getElementById('payment-forms').style.display = 'none';
+  } else {
+    document.getElementById('payment-login-required').style.display = 'none';
+    document.getElementById('payment-forms').style.display = 'block';
+    const wb = document.getElementById('withdraw-balance-display');
+    if (wb) wb.textContent = '€' + currentUser.balance.toFixed(2);
+  }
+}
+
+function selectPreset(el, amount) {
+  document.querySelectorAll('.amount-presets .preset-btn').forEach(b => b.classList.remove('selected'));
+  el.classList.add('selected');
+  document.getElementById('deposit-amount').value = amount;
+}
+
+function selectWithdrawPreset(el, amount) {
+  document.querySelectorAll('#payment-forms .payment-card:nth-child(2) .preset-btn').forEach(b => b.classList.remove('selected'));
+  el.classList.add('selected');
+  if (amount === 'all') {
+    document.getElementById('withdraw-amount').value = currentUser ? currentUser.balance.toFixed(2) : '';
+  } else {
+    document.getElementById('withdraw-amount').value = amount;
+  }
+}
+
+async function processDeposit() {
+  if (!currentUser) { openModal('login-modal'); return; }
+  const amount = parseFloat(document.getElementById('deposit-amount').value);
+  if (!amount || amount < 10) { showNotif('Montant minimum: 10 €', 'error'); return; }
+
+  showNotif('⏳ Traitement du paiement...', '');
+
+  // In production: call your backend to create a PaymentIntent, then confirm with Stripe
+  // For demo: simulate successful payment after 1.5s
+  setTimeout(() => {
+    currentUser.balance += amount;
+    currentUser.transactions.unshift({
+      type: 'Dépôt',
+      amount: +amount,
+      date: new Date().toLocaleDateString('fr-FR'),
+      status: 'Complété'
+    });
+    saveUser();
+    showNotif('✓ Dépôt de €' + amount.toFixed(2) + ' réussi !', 'success');
+    updatePaymentPage();
+  }, 1500);
+}
+
+function processWithdrawal() {
+  if (!currentUser) { openModal('login-modal'); return; }
+  const amount = parseFloat(document.getElementById('withdraw-amount').value);
+  const iban = document.getElementById('iban').value.trim();
+  const name = document.getElementById('account-name').value.trim();
+
+  if (!amount || amount < 20) { showNotif('Montant minimum: 20 €', 'error'); return; }
+  if (amount > currentUser.balance) { showNotif('Solde insuffisant', 'error'); return; }
+  if (!iban || !name) { showNotif('Remplissez IBAN et titulaire', 'error'); return; }
+
+  currentUser.balance -= amount;
+  currentUser.transactions.unshift({
+    type: 'Retrait',
+    amount: -amount,
+    date: new Date().toLocaleDateString('fr-FR'),
+    status: 'En cours (1-3j)'
+  });
+  saveUser();
+  showNotif('✓ Retrait de €' + amount.toFixed(2) + ' initié !', 'success');
+  document.getElementById('withdraw-amount').value = '';
+  updatePaymentPage();
+}
+
+// ═══════════════ TRANSACTIONS PAGE ═══════════════
+function updateTransactionsPage() {
+  const el = document.getElementById('transactions-list');
+  if (!currentUser || !currentUser.transactions.length) {
+    el.innerHTML = '<p style="text-align:center;color:var(--text-muted);padding:20px">Aucune transaction pour le moment</p>';
+    return;
+  }
+  el.innerHTML = currentUser.transactions.map(tx => `
+    <div class="tx-item">
+      <div>
+        <div class="tx-type">${tx.type}</div>
+        <div class="tx-date">${tx.date} · ${tx.status}</div>
+      </div>
+      <div class="${tx.amount > 0 ? 'tx-amount-pos' : 'tx-amount-neg'}">
+        ${tx.amount > 0 ? '+' : ''}€${Math.abs(tx.amount).toFixed(2)}
+      </div>
+    </div>
+  `).join('');
+}
+
+// ═══════════════ GAMES ═══════════════
+function openGame(type) {
+  openModal(type + '-modal');
+  if (type === 'slots') updateSlotBalance();
+  if (type === 'roulette') updateRouletteBalance();
+  if (type === 'blackjack') updateBjBalance();
+}
+
+// --- SLOTS ---
+function updateSlotBalance() {
+  if (currentUser) document.getElementById('slot-balance').textContent = '€' + currentUser.balance.toFixed(2);
+}
+
+function changeBet(delta) {
+  slotBet = Math.max(0.1, Math.min(50, slotBet + delta));
+  document.getElementById('bet-display').textContent = slotBet.toFixed(2) + ' €';
+}
+
+function spinSlots() {
+  if (!currentUser) return;
+  if (currentUser.balance < slotBet) { showNotif('Solde insuffisant', 'error'); return; }
+
+  currentUser.balance -= slotBet;
+  saveUser();
+
+  const btn = document.getElementById('spin-btn');
+  btn.disabled = true;
+  document.getElementById('spin-result').textContent = '';
+
+  const reels = document.querySelectorAll('.reel');
+  reels.forEach(r => { r.classList.add('spinning'); r.classList.remove('win'); });
+
+  const results = Array.from({length: 5}, () => SLOT_SYMBOLS[Math.floor(Math.random() * SLOT_SYMBOLS.length)]);
+
+  // Stop reels one by one
+  results.forEach((sym, i) => {
+    setTimeout(() => {
+      document.getElementById('reel-' + i).textContent = sym;
+      document.getElementById('reel-' + i).classList.remove('spinning');
+      if (i === 4) {
+        setTimeout(() => checkSlotWin(results), 200);
+        btn.disabled = false;
+      }
+    }, 400 + i * 200);
+  });
+}
+
+function checkSlotWin(results) {
+  const str = results.join('');
+  let win = 0;
+
+  // Check 5 of a kind
+  if (results.every(r => r === results[0])) {
+    const multipliers = {'💎':200,'🎰':100,'⭐':50,'🔔':20,'💰':30,'🍇':15,'🍒':10,'🍋':8};
+    win = slotBet * (multipliers[results[0]] || 5);
+  }
+  // Check 3+ of a kind
+  else {
+    for (const sym of SLOT_SYMBOLS) {
+      const count = results.filter(r => r === sym).length;
+      if (count >= 3) { win = slotBet * (count === 3 ? 3 : count === 4 ? 8 : 20); break; }
+    }
+  }
+
+  const resultEl = document.getElementById('spin-result');
+  if (win > 0) {
+    currentUser.balance += win;
+    currentUser.transactions.unshift({ type: 'Gain Slots', amount: win - slotBet, date: new Date().toLocaleDateString('fr-FR'), status: 'Complété' });
+    document.querySelectorAll('.reel').forEach(r => r.classList.add('win'));
+    resultEl.innerHTML = `<span class="win-text">🎉 GAGNÉ ! +€${win.toFixed(2)}</span>`;
+    showNotif('🎰 Gain de €' + win.toFixed(2) + ' !', 'success');
+  } else {
+    resultEl.innerHTML = `<span class="lose-text">Pas de chance... Réessayez !</span>`;
+  }
+
+  saveUser();
+  updateSlotBalance();
+}
+
+// --- ROULETTE ---
+const RED_NUMS = [1,3,5,7,9,12,14,16,18,19,21,23,25,27,30,32,34,36];
+
+function updateRouletteBalance() {
+  if (currentUser) document.getElementById('roulette-balance').textContent = '€' + currentUser.balance.toFixed(2);
+}
+
+function setRouletteBet(el, type) {
+  document.querySelectorAll('.r-bet-btn').forEach(b => b.classList.remove('selected'));
+  el.classList.add('selected');
+  rouletteBetType = type;
+  const labels = { rouge:'Rouge', noir:'Noir', pair:'Pair', impair:'Impair', 'vert':'Vert (0)', '1-18':'1 à 18', '19-36':'19 à 36', dozen1:'Douzaine 1–12' };
+  document.getElementById('selected-bet-label').textContent = labels[type];
+}
+
+function spinRoulette() {
+  if (!currentUser) return;
+  if (!rouletteBetType) { showNotif('Choisissez un pari', 'error'); return; }
+  const bet = parseFloat(document.getElementById('roulette-bet-amount').value);
+  if (!bet || bet < 0.5) { showNotif('Mise minimum: 0.50 €', 'error'); return; }
+  if (bet > currentUser.balance) { showNotif('Solde insuffisant', 'error'); return; }
+
+  currentUser.balance -= bet;
+  saveUser();
+
+  const btn = document.getElementById('roulette-btn');
+  btn.disabled = true;
+
+  const wheel = document.getElementById('roulette-wheel');
+  const spins = 5 + Math.random() * 5;
+  wheel.style.transform = `rotate(${spins * 360 + Math.random() * 360}deg)`;
+
+  setTimeout(() => {
+    const num = Math.floor(Math.random() * 37);
+    const isRed = RED_NUMS.includes(num);
+    const isGreen = num === 0;
+    const color = isGreen ? '🟢' : isRed ? '🔴' : '⚫';
+    document.getElementById('roulette-result').innerHTML = `${color} <strong>${num}</strong>`;
+
+    let win = 0;
+    const mult = {rouge: 2, noir: 2, pair: 2, impair: 2, 'vert': 36, '1-18': 2, '19-36': 2, dozen1: 3};
+    const won =
+      (rouletteBetType === 'rouge' && isRed) ||
+      (rouletteBetType === 'noir' && !isRed && !isGreen) ||
+      (rouletteBetType === 'pair' && !isGreen && num % 2 === 0) ||
+      (rouletteBetType === 'impair' && num % 2 === 1) ||
+      (rouletteBetType === 'vert' && isGreen) ||
+      (rouletteBetType === '1-18' && num >= 1 && num <= 18) ||
+      (rouletteBetType === '19-36' && num >= 19) ||
+      (rouletteBetType === 'dozen1' && num >= 1 && num <= 12);
+
+    if (won) {
+      win = bet * mult[rouletteBetType];
+      currentUser.balance += win;
+      currentUser.transactions.unshift({ type: 'Gain Roulette', amount: win - bet, date: new Date().toLocaleDateString('fr-FR'), status: 'Complété' });
+      showNotif('🎡 Gagné ! +€' + (win - bet).toFixed(2), 'success');
+    } else {
+      showNotif('Perdu ! Le ' + num + ' (' + (isGreen ? 'Vert' : isRed ? 'Rouge' : 'Noir') + ')', 'error');
+    }
+
+    saveUser();
+    updateRouletteBalance();
+    btn.disabled = false;
+  }, 3200);
+}
+
+// --- BLACKJACK ---
+const SUITS = ['♠','♥','♦','♣'];
+const RANKS = ['A','2','3','4','5','6','7','8','9','10','J','Q','K'];
+
+function updateBjBalance() {
+  if (currentUser) document.getElementById('bj-balance').textContent = '€' + currentUser.balance.toFixed(2);
+}
+
+function newDeck() {
+  const deck = [];
+  for (const s of SUITS) for (const r of RANKS) deck.push({r, s, v: isNaN(r) ? (r === 'A' ? 11 : 10) : parseInt(r)});
+  return deck.sort(() => Math.random() - 0.5);
+}
+
+function handValue(hand) {
+  let v = hand.reduce((a, c) => a + c.v, 0);
+  let aces = hand.filter(c => c.r === 'A').length;
+  while (v > 21 && aces--) v -= 10;
+  return v;
+}
+
+function cardHTML(card, hidden = false) {
+  if (hidden) return '<div class="playing-card back">🂠</div>';
+  const red = ['♥','♦'].includes(card.s);
+  return `<div class="playing-card ${red ? 'red' : ''}">${card.r}${card.s}</div>`;
+}
+
+function renderHands() {
+  const s = bjGameState;
+  document.getElementById('dealer-hand').innerHTML = s.hands.dealer.map((c, i) => cardHTML(c, i === 1 && !s.dealerRevealed)).join('');
+  document.getElementById('player-hand').innerHTML = s.hands.player.map(c => cardHTML(c)).join('');
+  document.getElementById('player-value').textContent = handValue(s.hands.player);
+  document.getElementById('dealer-value').textContent = s.dealerRevealed ? handValue(s.hands.dealer) : '?';
+}
+
+function bjDeal() {
+  if (!currentUser) return;
+  const bet = parseFloat(document.getElementById('bj-bet').value);
+  if (!bet || bet < 1) { showNotif('Mise minimum: 1 €', 'error'); return; }
+  if (bet > currentUser.balance) { showNotif('Solde insuffisant', 'error'); return; }
+
+  currentUser.balance -= bet;
+  saveUser(); updateBjBalance();
+
+  const deck = newDeck();
+  bjGameState = {
+    deck, bet,
+    hands: { player: [deck.pop(), deck.pop()], dealer: [deck.pop(), deck.pop()] },
+    dealerRevealed: false
+  };
+
+  document.getElementById('bj-result').textContent = '';
+  renderHands();
+
+  // Check natural blackjack
+  if (handValue(bjGameState.hands.player) === 21) {
+    bjReveal('Blackjack naturel ! 🎉');
+    return;
+  }
+
+  document.getElementById('bj-actions').innerHTML = `
+    <button class="bj-btn btn-gold" onclick="bjHit()">Tirer</button>
+    <button class="bj-btn btn-green" onclick="bjStand()">Rester</button>
+    <button class="bj-btn" style="background:var(--dark4);color:var(--white2)" onclick="bjDouble()">Doubler</button>
+  `;
+}
+
+function bjHit() {
+  bjGameState.hands.player.push(bjGameState.deck.pop());
+  renderHands();
+  if (handValue(bjGameState.hands.player) > 21) bjReveal('Bust ! Vous avez dépassé 21 💥');
+}
+
+function bjStand() { bjDealerPlay(); }
+function bjDouble() {
+  if (currentUser.balance < bjGameState.bet) { showNotif('Solde insuffisant pour doubler', 'error'); return; }
+  currentUser.balance -= bjGameState.bet;
+  bjGameState.bet *= 2;
+  saveUser(); updateBjBalance();
+  bjGameState.hands.player.push(bjGameState.deck.pop());
+  renderHands();
+  if (handValue(bjGameState.hands.player) > 21) bjReveal('Bust ! 💥');
+  else bjDealerPlay();
+}
+
+function bjDealerPlay() {
+  bjGameState.dealerRevealed = true;
+  while (handValue(bjGameState.hands.dealer) < 17) bjGameState.hands.dealer.push(bjGameState.deck.pop());
+  const pv = handValue(bjGameState.hands.player);
+  const dv = handValue(bjGameState.hands.dealer);
+  renderHands();
+  if (dv > 21 || pv > dv) bjReveal('Vous gagnez ! 🏆');
+  else if (pv === dv) bjReveal('Égalité !');
+  else bjReveal('Le croupier gagne 😔');
+}
+
+function bjReveal(msg) {
+  bjGameState.dealerRevealed = true;
+  renderHands();
+  const pv = handValue(bjGameState.hands.player);
+  const dv = handValue(bjGameState.hands.dealer);
+  let win = 0;
+
+  if (msg.includes('gagnez') || msg.includes('Blackjack')) {
+    win = bjGameState.bet * (msg.includes('Blackjack') ? 2.5 : 2);
+    currentUser.balance += win;
+    currentUser.transactions.unshift({ type: 'Gain Blackjack', amount: win - bjGameState.bet, date: new Date().toLocaleDateString('fr-FR'), status: 'Complété' });
+    showNotif('🃏 Gagné ! +€' + (win - bjGameState.bet).toFixed(2), 'success');
+  } else if (msg.includes('galité')) {
+    currentUser.balance += bjGameState.bet;
+    showNotif('Égalité — mise remboursée', '');
+  } else {
+    showNotif('Perdu ! Bonne chance !', 'error');
+  }
+
+  saveUser(); updateBjBalance();
+  document.getElementById('bj-result').textContent = msg;
+  document.getElementById('bj-actions').innerHTML = '<button class="bj-btn btn-gold" onclick="bjDeal()" id="bj-deal-btn">🃏 Nouvelle Partie</button>';
+}
+
+// ═══════════════ GAMES FILTER ═══════════════
+function filterGames(btn, cat) {
+  document.querySelectorAll('.filter-btn').forEach(b => b.classList.remove('active'));
+  btn.classList.add('active');
+  document.querySelectorAll('#all-games-grid .game-card').forEach(card => {
+    if (cat === 'all' || card.dataset.cat?.includes(cat)) card.style.display = '';
+    else card.style.display = 'none';
+  });
+}
+
+// ═══════════════ MODAL ═══════════════
+function openModal(id) { document.getElementById(id).classList.add('active'); }
+function closeModal(id) { document.getElementById(id).classList.remove('active'); }
+document.addEventListener('click', e => {
+  if (e.target.classList.contains('modal-overlay')) e.target.classList.remove('active');
+});
+
+// ═══════════════ NOTIFICATIONS ═══════════════
+let notifTimer;
+function showNotif(msg, type) {
+  const n = document.getElementById('notification');
+  document.getElementById('notification-text').textContent = msg;
+  n.className = 'notification show ' + type;
+  clearTimeout(notifTimer);
+  notifTimer = setTimeout(() => n.classList.remove('show'), 3000);
+}
+</script>
+</body>
+</html>
